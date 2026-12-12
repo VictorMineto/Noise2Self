@@ -1,0 +1,49 @@
+name: Noise2Self benchmark
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/benchmark.yml'
+      - 'run_benchmark.py'
+permissions:
+  contents: write
+concurrency:
+  group: noise2self-benchmark
+  cancel-in-progress: false
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    env:
+      MPLBACKEND: Agg
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '2'
+      MKL_NUM_THREADS: '2'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install dependencies
+        run: |
+          python -m pip install -r requirements.txt
+          python -m pip install nbclient
+      - name: Execute notebook
+        run: python run_benchmark.py
+      - name: Upload results
+        uses: actions/upload-artifact@v4
+        with:
+          name: noise2self-benchmark
+          path: |
+            Noise2Self_UNet.ipynb
+            results/unet/
+            README.md
+      - name: Publish completed results
+        if: github.ref == 'refs/heads/main'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Noise2Self_UNet.ipynb README.md results/unet/
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "Publish measured U-Net benchmark results"
+          git push origin HEAD:main
