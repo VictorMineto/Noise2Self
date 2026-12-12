@@ -7,3 +7,4 @@ matplotlib==3.10.8
 scikit-image==0.25.2
 ipykernel==7.4.0
 nbformat==5.11.1
+bm3d==4.0.3
